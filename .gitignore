@@ -1,0 +1,15 @@
+﻿*.class
+*.jar
+out/
+bin/
+target/
+.idea/
+*.iml
+.vscode/
+*.db
+*.dat
+*.log
+inventory_data.csv
+employees.db
+kvstore_*.log
+kvstore_snap.dat

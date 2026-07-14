@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Recommendation System | Nikhil Kumar</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:'Inter',sans-serif;background:#07080d;color:#e2e8f0;min-height:100vh}
+  header{background:linear-gradient(135deg,#0b0c16,#08051a);border-bottom:1px solid #151620;padding:16px 28px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+  header h1{font-size:1.3rem;font-weight:700;background:linear-gradient(90deg,#f59e0b,#fbbf24);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+  .user-switcher{display:flex;gap:8px;align-items:center}
+  .user-switcher label{font-size:.78rem;color:#64748b}
+  .user-btn{background:#101018;border:1px solid #1c1d2a;border-radius:20px;color:#94a3b8;cursor:pointer;font-size:.75rem;font-weight:600;padding:5px 14px;transition:all .2s}
+  .user-btn.active{background:rgba(245,158,11,.15);border-color:#f59e0b;color:#fbbf24}
+  .tabs{display:flex;border-bottom:1px solid #151620;padding:0 28px;background:#0b0c14}
+  .tab{padding:11px 18px;cursor:pointer;font-size:.82rem;font-weight:500;color:#64748b;border-bottom:2px solid transparent;transition:all .2s}
+  .tab.active{color:#fbbf24;border-bottom-color:#f59e0b}
+  main{max-width:1100px;margin:0 auto;padding:22px 20px}
+  .section{display:none}.section.active{display:block}
+  .items-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px;margin-top:12px}
+  .item-card{background:#0f1018;border:1px solid #1c1d2a;border-radius:12px;padding:16px;transition:all .2s;animation:fade .25s;cursor:pointer;position:relative}
+  .item-card:hover{border-color:#f59e0b;transform:translateY(-2px);box-shadow:0 8px 24px rgba(245,158,11,.1)}
+  .item-card.rated{border-left:3px solid #34d399}
+  .item-type{font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px}
+  .movie-type{color:#60a5fa}.book-type{color:#a78bfa}
+  .item-title{font-size:.92rem;font-weight:700;margin-bottom:4px;line-height:1.3}
+  .item-creator{font-size:.76rem;color:#64748b;margin-bottom:8px}
+  .item-genres{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}
+  .genre-tag{background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.2);border-radius:4px;color:#f59e0b;font-size:.68rem;font-weight:600;padding:2px 8px}
+  .item-year{font-size:.72rem;color:#475569}
+  .stars{display:flex;gap:4px;margin-top:10px}
+  .star{font-size:1.2rem;cursor:pointer;transition:transform .1s;filter:grayscale(1);opacity:.4}
+  .star.on{filter:none;opacity:1;transform:scale(1.1)}
+  .user-rating{font-size:.75rem;color:#34d399;margin-top:4px;font-weight:600}
+  .rec-list{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+  .rec-item{background:#0f1018;border:1px solid #1c1d2a;border-radius:10px;padding:14px 18px;display:flex;align-items:center;gap:14px;animation:fade .25s}
+  .rec-rank{font-size:1.4rem;font-weight:800;color:rgba(245,158,11,.4);min-width:30px}
+  .rec-info{flex:1}
+  .rec-title{font-weight:600;font-size:.9rem}
+  .rec-why{font-size:.75rem;color:#64748b;margin-top:3px}
+  .top-rated-list{display:grid;gap:8px;margin-top:12px}
+  .tr-item{background:#0f1018;border:1px solid #1c1d2a;border-radius:10px;padding:12px 18px;display:flex;align-items:center;justify-content:space-between;animation:fade .2s}
+  .algo-box{background:#0a0a12;border:1px solid #1c1d2a;border-radius:12px;padding:20px;margin-bottom:18px}
+  .algo-box h3{font-size:.88rem;font-weight:600;color:#f59e0b;margin-bottom:8px}
+  .algo-box p{font-size:.8rem;color:#64748b;line-height:1.7}
+  .algo-box code{background:#151520;border-radius:4px;color:#a78bfa;font-size:.78rem;padding:1px 6px}
+  #toast{position:fixed;bottom:24px;right:24px;background:#f59e0b;color:#000;padding:10px 16px;border-radius:8px;font-size:.8rem;font-weight:700;opacity:0;transform:translateY(6px);transition:all .3s;pointer-events:none;z-index:999}
+  #toast.show{opacity:1;transform:translateY(0)}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>🎬 Recommendation System</h1></div>
+  <div class="user-switcher">
+    <label>User:</label>
+    <button class="user-btn active" onclick="switchUser('nikhil',this)">Nikhil</button>
+    <button class="user-btn"       onclick="switchUser('alice',this)">Alice</button>
+    <button class="user-btn"       onclick="switchUser('bob',this)">Bob</button>
+    <button class="user-btn"       onclick="switchUser('carol',this)">Carol</button>
+  </div>
+</header>
+<div class="tabs">
+  <div class="tab active" onclick="showTab('catalog',this)">🎬 Catalog & Rate</div>
+  <div class="tab"        onclick="showTab('recs',this)">✨ My Recommendations</div>
+  <div class="tab"        onclick="showTab('toprated',this)">⭐ Top Rated</div>
+  <div class="tab"        onclick="showTab('algo',this)">🧮 Algorithm</div>
+</div>
+<main>
+<!-- CATALOG -->
+<div id="tab-catalog" class="section active">
+  <div style="color:#64748b;font-size:.8rem;margin-bottom:12px">Click the stars to rate movies and books. Ratings train the recommendation engine!</div>
+  <h3 style="font-size:.88rem;color:#60a5fa;margin-bottom:8px">🎬 Movies</h3>
+  <div class="items-grid" id="movies-grid"></div>
+  <h3 style="font-size:.88rem;color:#a78bfa;margin:20px 0 8px">📚 Books</h3>
+  <div class="items-grid" id="books-grid"></div>
+</div>
+<!-- RECS -->
+<div id="tab-recs" class="section">
+  <div class="algo-box">
+    <h3>🤝 Collaborative Filtering</h3>
+    <p>Finds users similar to you using <code>cosine similarity</code> on rating vectors, then recommends items they liked that you haven't seen.</p>
+  </div>
+  <h3 style="font-size:.88rem;color:#f59e0b;margin-bottom:10px">Because people similar to you liked...</h3>
+  <div class="rec-list" id="collab-list"></div>
+  <div class="algo-box" style="margin-top:20px">
+    <h3>🎭 Content-Based Filtering</h3>
+    <p>Recommends items with genres matching your highest-rated items. Analyzes <code>genre overlap</code> across your rated catalog.</p>
+  </div>
+  <h3 style="font-size:.88rem;color:#f59e0b;margin-bottom:10px">Because you liked similar genres...</h3>
+  <div class="rec-list" id="content-list"></div>
+</div>
+<!-- TOP RATED -->
+<div id="tab-toprated" class="section">
+  <h3 style="font-size:.88rem;color:#f59e0b;margin-bottom:12px">Community Top Rated (all users)</h3>
+  <div class="top-rated-list" id="top-list"></div>
+</div>
+<!-- ALGORITHM -->
+<div id="tab-algo" class="section">
+  <div class="algo-box">
+    <h3>🧮 Cosine Similarity</h3>
+    <p>The core algorithm used by Netflix, Spotify, and Amazon. Two users are "similar" if they rate the same items similarly.</p>
+    <br/><p><code>similarity = (A · B) / (|A| × |B|)</code></p>
+    <br/><p>Where A and B are rating vectors. The dot product captures shared opinions, divided by magnitudes to normalize scale differences.</p>
+  </div>
+  <div class="algo-box">
+    <h3>📊 User Similarity Matrix</h3>
+    <div id="sim-matrix" style="overflow-x:auto;margin-top:8px"></div>
+  </div>
+</div>
+</main>
+<div id="toast"></div>
+<script>
+const catalog=[
+  {id:'MOV001',title:'The Shawshank Redemption',type:'MOVIE',genres:['Drama','Crime'],year:1994,creator:'Frank Darabont'},
+  {id:'MOV002',title:'The Dark Knight',type:'MOVIE',genres:['Action','Thriller'],year:2008,creator:'Christopher Nolan'},
+  {id:'MOV003',title:'Inception',type:'MOVIE',genres:['Sci-Fi','Thriller'],year:2010,creator:'Christopher Nolan'},
+  {id:'MOV004',title:'Interstellar',type:'MOVIE',genres:['Sci-Fi','Drama'],year:2014,creator:'Christopher Nolan'},
+  {id:'MOV005',title:'Parasite',type:'MOVIE',genres:['Drama','Thriller'],year:2019,creator:'Bong Joon-ho'},
+  {id:'MOV006',title:'The Matrix',type:'MOVIE',genres:['Sci-Fi','Action'],year:1999,creator:'Wachowskis'},
+  {id:'BOK001',title:'Clean Code',type:'BOOK',genres:['Tech','Programming'],year:2008,creator:'Robert C. Martin'},
+  {id:'BOK002',title:'The Pragmatic Programmer',type:'BOOK',genres:['Tech','Programming'],year:1999,creator:'Hunt & Thomas'},
+  {id:'BOK003',title:'Atomic Habits',type:'BOOK',genres:['Self-Help','Productivity'],year:2018,creator:'James Clear'},
+  {id:'BOK004',title:'Dune',type:'BOOK',genres:['Sci-Fi','Fantasy'],year:1965,creator:'Frank Herbert'},
+  {id:'BOK005',title:'1984',type:'BOOK',genres:['Dystopian','Sci-Fi'],year:1949,creator:'George Orwell'},
+];
+
+let allRatings={
+  alice: {MOV003:5,MOV004:5,MOV006:4,BOK004:4.5,BOK005:4},
+  bob:   {BOK001:5,BOK002:4.5,MOV001:4,MOV005:4.5},
+  carol: {MOV003:4.5,MOV006:5,BOK004:5,MOV002:4},
+  nikhil:{MOV002:5,BOK001:4.5,MOV001:4},
+};
+let currentUser='nikhil';
+
+function switchUser(u,el){
+  currentUser=u;
+  document.querySelectorAll('.user-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  renderAll();
+}
+
+function rate(id,rating){
+  if(!allRatings[currentUser])allRatings[currentUser]={};
+  allRatings[currentUser][id]=rating;
+  renderAll();toast(`Rated "${catalog.find(c=>c.id===id)?.title}" ${rating}/5 ★`);
+}
+
+function renderAll(){
+  renderCatalog();
+  if(document.getElementById('tab-recs').classList.contains('active'))renderRecs();
+  if(document.getElementById('tab-toprated').classList.contains('active'))renderTopRated();
+  if(document.getElementById('tab-algo').classList.contains('active'))renderAlgo();
+}
+
+function renderCatalog(){
+  const movies=catalog.filter(c=>c.type==='MOVIE');
+  const books=catalog.filter(c=>c.type==='BOOK');
+  const ratings=allRatings[currentUser]||{};
+  document.getElementById('movies-grid').innerHTML=movies.map(i=>itemCard(i,ratings[i.id]||0)).join('');
+  document.getElementById('books-grid').innerHTML=books.map(i=>itemCard(i,ratings[i.id]||0)).join('');
+}
+
+function itemCard(item,myRating){
+  const tc=item.type==='MOVIE'?'movie-type':'book-type';
+  const rated=myRating>0;
+  return`<div class="item-card ${rated?'rated':''}">
+    <div class="item-type ${tc}">${item.type==='MOVIE'?'🎬':'📚'} ${item.type}</div>
+    <div class="item-title">${escHtml(item.title)}</div>
+    <div class="item-creator">${item.creator} · ${item.year}</div>
+    <div class="item-genres">${item.genres.map(g=>`<span class="genre-tag">${g}</span>`).join('')}</div>
+    <div class="stars" id="stars-${item.id}">
+      ${[1,2,3,4,5].map(n=>`<div class="star ${myRating>=n?'on':''}" onclick="rate('${item.id}',${n})" title="${n} star${n>1?'s':''}">★</div>`).join('')}
+    </div>
+    ${myRating>0?`<div class="user-rating">You rated: ${myRating}/5 ★</div>`:'<div style="font-size:.72rem;color:#475569;margin-top:4px">Not rated yet</div>'}
+  </div>`;
+}
+
+function cosineSim(a,b){
+  const keys=[...new Set([...Object.keys(a),...Object.keys(b)])];
+  const common=keys.filter(k=>a[k]&&b[k]);
+  if(!common.length)return 0;
+  const dot=common.reduce((s,k)=>s+a[k]*b[k],0);
+  const magA=Math.sqrt(Object.values(a).reduce((s,v)=>s+v*v,0));
+  const magB=Math.sqrt(Object.values(b).reduce((s,v)=>s+v*v,0));
+  return(magA&&magB)?dot/(magA*magB):0;
+}
+
+function getRecommendations(){
+  const myRatings=allRatings[currentUser]||{};
+  const itemScores={};
+  Object.entries(allRatings).forEach(([u,ratings])=>{
+    if(u===currentUser)return;
+    const sim=cosineSim(myRatings,ratings);
+    if(sim<=0)return;
+    Object.entries(ratings).forEach(([id,r])=>{
+      if(!myRatings[id])itemScores[id]=(itemScores[id]||0)+sim*r;
+    });
+  });
+  return Object.entries(itemScores).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([id])=>id);
+}
+
+function getContentRecs(){
+  const myRatings=allRatings[currentUser]||{};
+  const likedGenres=new Set();
+  Object.entries(myRatings).filter(([,r])=>r>=3.5).forEach(([id])=>{
+    catalog.find(c=>c.id===id)?.genres.forEach(g=>likedGenres.add(g));
+  });
+  return catalog.filter(c=>!myRatings[c.id]).sort((a,b)=>{
+    const ov=g=>g.genres.filter(g=>likedGenres.has(g)).length;
+    return ov(b)-ov(a);
+  }).slice(0,6).map(c=>c.id);
+}
+
+function renderRecs(){
+  const collab=getRecommendations();
+  const content=getContentRecs();
+  const toCard=(id,i,why)=>{
+    const item=catalog.find(c=>c.id===id);if(!item)return'';
+    return`<div class="rec-item">
+      <div class="rec-rank">#${i+1}</div>
+      <div class="rec-info">
+        <div class="rec-title">${item.type==='MOVIE'?'🎬':'📚'} ${escHtml(item.title)}</div>
+        <div class="rec-why">${why} · ${item.creator} · ${item.genres.join(', ')}</div>
+      </div>
+    </div>`;
+  };
+  document.getElementById('collab-list').innerHTML=collab.length?collab.map((id,i)=>toCard(id,i,'Collaborative filtering')):'<div style="color:#64748b;padding:16px">Rate more items to get collaborative recommendations!</div>';
+  document.getElementById('content-list').innerHTML=content.length?content.map((id,i)=>toCard(id,i,'Content-based filtering')):'<div style="color:#64748b;padding:16px">Rate some items to get content-based recommendations!</div>';
+}
+
+function renderTopRated(){
+  const scores={};const counts={};
+  Object.values(allRatings).forEach(ur=>{Object.entries(ur).forEach(([id,r])=>{scores[id]=(scores[id]||0)+r;counts[id]=(counts[id]||0)+1;});});
+  const ranked=Object.entries(scores).map(([id,s])=>({id,avg:s/counts[id],count:counts[id]})).sort((a,b)=>b.avg-a.avg);
+  document.getElementById('top-list').innerHTML=ranked.map((r,i)=>{
+    const item=catalog.find(c=>c.id===r.id);if(!item)return'';
+    return`<div class="tr-item">
+      <span style="font-size:1.2rem">${i<3?['🥇','🥈','🥉'][i]:`#${i+1}`}</span>
+      <div style="flex:1"><div style="font-weight:600;font-size:.88rem">${item.type==='MOVIE'?'🎬':'📚'} ${escHtml(item.title)}</div>
+      <div style="font-size:.75rem;color:#64748b">${item.creator} · ${r.count} rating(s)</div></div>
+      <div style="font-size:1.2rem;font-weight:800;color:#f59e0b">${r.avg.toFixed(1)} ★</div>
+    </div>`;
+  }).join('');
+}
+
+function renderAlgo(){
+  const users=Object.keys(allRatings);
+  const matrix=[['User',...users]];
+  users.forEach(u=>{matrix.push([u,...users.map(v=>cosineSim(allRatings[u],allRatings[v]).toFixed(2))]);});
+  let html='<table style="border-collapse:collapse;font-size:.76rem">';
+  matrix.forEach((row,ri)=>{html+=`<tr>${row.map((cell,ci)=>{
+    const isHeader=ri===0||ci===0;
+    const val=parseFloat(cell);
+    const bg=!isHeader&&!isNaN(val)?`rgba(245,158,11,${val*0.3})`:'#151520';
+    return`<td style="border:1px solid #1c1d2a;padding:8px 12px;background:${bg};color:${isHeader?'#f59e0b':'#e2e8f0'};font-weight:${isHeader?700:400}">${cell}</td>`;
+  }).join('')}</tr>`;});
+  html+='</table>';
+  document.getElementById('sim-matrix').innerHTML=html;
+}
+
+function showTab(id,el){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');el.classList.add('active');
+  if(id==='recs')renderRecs();
+  if(id==='toprated')renderTopRated();
+  if(id==='algo')renderAlgo();
+}
+
+function escHtml(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function toast(msg){const el=document.getElementById('toast');el.textContent=msg;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),2500)}
+renderAll();
+</script>
+</body>
+</html>
